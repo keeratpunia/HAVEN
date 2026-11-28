@@ -39,6 +39,8 @@ export type NotificationKind =
   | 'N-GATE-OFFLINE'
   | 'N-CHARGE'
   | 'N-HOST-SUSPENDED'
+  // DEC-034: a ban cancelled the host's visit, or their guest inside was banned.
+  | 'N-GUEST-BANNED'
   // FR-60 daily digest: not in SDD §15.2; added with the team's approval (DEC-016).
   | 'N-DIGEST';
 

@@ -22,6 +22,7 @@ import {
   type ApprovalDTO,
   type AuditRowDTO,
   type BanDTO,
+  type BanNoticeDTO,
   type DashboardDTO,
   type EmergencyRowDTO,
   type GateDTO,
@@ -345,6 +346,8 @@ export interface VisitDto {
   locationUnverified: boolean;
   hostFirstName?: string;
   hostelName?: string;
+  /** DEC-034: an active ban at this visit's hostel, for "My visits". */
+  banNotice?: BanNoticeDTO | null;
 }
 
 export function getVisit(id: string) {

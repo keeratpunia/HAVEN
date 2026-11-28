@@ -620,6 +620,12 @@ describe('staff actions and their effects', () => {
       .send({ visitId: next, photoId: scan.photoId });
     expect(checkIn.status).toBe(422);
     expect(checkIn.body.error.code).toBe('VISITOR_BANNED');
+    // DEC-034: the guest is told who stopped their visits, until when and why.
+    expect(checkIn.body.error.details.ban).toMatchObject({
+      by: 'warden',
+      until: null,
+      reason: 'Unknown guest',
+    });
 
     const bans = await adminReq('get', '/v1/admin/bans', wardenA, A.hostelId);
     expect(bans.body.items).toHaveLength(1);

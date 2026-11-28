@@ -1,6 +1,6 @@
-import type { Transaction } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import type { Database } from '../db/index.js';
-import type { HostState } from '@haven/shared';
+import type { BanNoticeDTO, HostState } from '@haven/shared';
 
 /** Loads the host's current status/suspension for the rules engine's `HostState` shape. */
 export async function loadHostState(
@@ -71,4 +71,71 @@ export async function isVisitorBanned(
     .where((eb) => eb.or([eb('hostel_id', 'is', null), eb('hostel_id', '=', hostelId)]))
     .executeTakeFirst();
   return row !== undefined;
+}
+
+/**
+ * BR-09 "Banned guests cannot be invited": SDD §4.4 checks the ban "if known" — at
+ * invite time the guest is known only by phone, so a phone that already belongs to a
+ * banned guest is refused (DEC-034).
+ */
+export async function isPhoneBanned(
+  trx: Transaction<Database>,
+  phone: string,
+  hostelId: string,
+  now: Date,
+): Promise<boolean> {
+  const visitor = await trx
+    .selectFrom('haven.visitors')
+    .select('id')
+    .where('phone', '=', phone)
+    .executeTakeFirst();
+  return visitor ? isVisitorBanned(trx, visitor.id, hostelId, now) : false;
+}
+
+/**
+ * DEC-034: the active ban this guest is told about at this hostel — the one that lasts
+ * longest (no end date first). Null when the guest isn't banned here.
+ */
+export async function findBanNotice(
+  db: Kysely<Database> | Transaction<Database>,
+  visitorId: string,
+  hostelId: string,
+  now: Date,
+): Promise<BanNoticeDTO | null> {
+  const bans = await db
+    .selectFrom('haven.bans')
+    .select(['reason', 'ends_at', 'created_by'])
+    .where('visitor_id', '=', visitorId)
+    .where('lifted_at', 'is', null)
+    .where((eb) => eb.or([eb('ends_at', 'is', null), eb('ends_at', '>', now)]))
+    .where((eb) => eb.or([eb('hostel_id', 'is', null), eb('hostel_id', '=', hostelId)]))
+    .execute();
+  const ban = bans.sort(
+    (a, b) =>
+      (b.ends_at?.getTime() ?? Number.POSITIVE_INFINITY) -
+      (a.ends_at?.getTime() ?? Number.POSITIVE_INFINITY),
+  )[0];
+  if (!ban) return null;
+  const [hostel, admin] = await Promise.all([
+    db
+      .selectFrom('haven.hostels')
+      .select('name')
+      .where('id', '=', hostelId)
+      .executeTakeFirstOrThrow(),
+    ban.created_by
+      ? db
+          .selectFrom('haven.role_assignments')
+          .select('user_id')
+          .where('user_id', '=', ban.created_by)
+          .where('role', '=', 'super_admin')
+          .where('revoked_at', 'is', null)
+          .executeTakeFirst()
+      : undefined,
+  ]);
+  return {
+    hostelName: hostel.name,
+    by: admin ? 'admin' : 'warden',
+    until: ban.ends_at?.toISOString() ?? null,
+    reason: ban.reason,
+  };
 }

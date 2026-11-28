@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { copyFor, fillCopy } from '@haven/shared';
+import { copyFor, fillCopy, type BanNoticeDTO } from '@haven/shared';
 import { color, shape, space, type as typeTokens } from '@haven/ui';
 import * as api from '../../../services/api-client.js';
 import { OfflineBanner } from '../../../components/Banner.js';
@@ -19,6 +19,7 @@ import { EmptyState } from '../../../components/EmptyState.js';
 import { ErrorState } from '../../../components/ErrorState.js';
 import { LiveCamera } from '../../../components/LiveCamera.js';
 import { StatusChip } from '../../../components/StatusChip.js';
+import { banFromError, banLines } from '../../../lib/ban-notice.js';
 import { useAuth } from '../../../lib/auth-context.js';
 import { useOnline } from '../../../lib/useOnline.js';
 import { captureScanLocation } from '../../../lib/useScanLocation.js';
@@ -104,6 +105,7 @@ export default function GateScan() {
     hasSeenLocationExplainer() ? 'locating' : 'location_explainer',
   );
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [ban, setBan] = useState<BanNoticeDTO | null>(null);
   const [locationAttempts, setLocationAttempts] = useState(0);
   // FR-27 / F3 step 1: a denied permission goes straight to "Ask host to confirm" and
   // is not one of the three GPS attempts.
@@ -202,6 +204,7 @@ export default function GateScan() {
         setPhase('location_problem');
       } else {
         setErrorCode(err instanceof api.ApiError ? err.code : 'INTERNAL_5XX_GATE');
+        setBan(banFromError(err));
         setPhase('error');
       }
     }
@@ -236,6 +239,7 @@ export default function GateScan() {
       })
       .catch((err: unknown) => {
         setErrorCode(err instanceof api.ApiError ? err.code : 'INTERNAL_5XX_GATE');
+        setBan(banFromError(err));
         setPhase('error');
       });
   }, [phase, session, authLoading, visitor, router, token]);
@@ -301,6 +305,7 @@ export default function GateScan() {
       }
     } catch (err) {
       setErrorCode(err instanceof api.ApiError ? err.code : 'INTERNAL_5XX_GATE');
+      setBan(banFromError(err));
       setPhase('error');
     }
   }
@@ -335,6 +340,7 @@ export default function GateScan() {
       setWalkInStatus('cancelled');
     } catch (err) {
       setErrorCode(err instanceof api.ApiError ? err.code : 'INTERNAL_5XX_GATE');
+      setBan(banFromError(err));
       setPhase('error');
     } finally {
       setCancelling(false);
@@ -366,7 +372,13 @@ export default function GateScan() {
     );
   }
   if (phase === 'error' && errorCode) {
-    return <ErrorState code={errorCode} onAction={() => router.replace('/visits')} />;
+    return (
+      <ErrorState
+        code={errorCode}
+        details={errorCode === 'VISITOR_BANNED' && ban ? banLines(ban) : undefined}
+        onAction={() => router.replace('/visits')}
+      />
+    );
   }
 
   return (

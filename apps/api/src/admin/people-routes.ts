@@ -7,6 +7,7 @@ import {
   LiftBanBodySchema,
   RejectResidentBodySchema,
   SuspendResidentBodySchema,
+  RESIDENT_SCREENS,
   type AdminResidentDTO,
   type BanDTO,
   type ResidentHostStatsDTO,
@@ -23,7 +24,7 @@ import type { RevocationCache } from '../auth/principal-loader.js';
 import type { MediaUrlSigner } from '../media/signing.js';
 import { deleteMedia, type MediaStorage } from '../gate/media.js';
 import { enqueueNotification } from '../notify/outbox.js';
-import { hostSuspendedText, residentDecidedText } from '../notify/templates.js';
+import { guestBannedText, hostSuspendedText, residentDecidedText } from '../notify/templates.js';
 import { assertInHostel, staffScope, staffUser } from './scope.js';
 import { writeAudit } from './audit.js';
 import { cancelFutureVisits, endAllSessions } from './effects.js';
@@ -588,6 +589,47 @@ export async function registerAdminPeopleRoutes(
             clock,
             actorUserId: user.userId,
           });
+          // DEC-034: every host the ban touches is told — a cancelled visit, or their
+          // guest inside right now.
+          let touched = trx
+            .selectFrom('haven.visits')
+            .innerJoin('haven.hostels', 'haven.hostels.id', 'haven.visits.hostel_id')
+            .innerJoin('haven.visitors', 'haven.visitors.id', 'haven.visits.visitor_id')
+            .select([
+              'haven.visits.id',
+              'haven.visits.hostel_id',
+              'haven.visits.host_id',
+              'haven.visits.status',
+              'haven.visits.window_start',
+              'haven.hostels.code',
+              'haven.visitors.full_name',
+            ])
+            .where('haven.visits.visitor_id', '=', body.visitorId);
+          if (!body.allHostels)
+            touched = touched.where('haven.visits.hostel_id', '=', request.hostelId);
+          const notify = (await touched.execute()).filter(
+            (v) => v.status === 'inside' || cancelled.includes(v.id),
+          );
+          for (const v of notify) {
+            await enqueueNotification(trx, {
+              now: clock.now(),
+              hostelId: v.hostel_id,
+              recipient: { type: 'user', userId: v.host_id },
+              kind: 'N-GUEST-BANNED',
+              channel: 'push',
+              visitId: v.id,
+              screen: RESIDENT_SCREENS.visit(v.id),
+              text: guestBannedText({
+                guestName: v.full_name,
+                hostelCode: v.code,
+                by: isSuperAdmin(request.principal) ? 'admin' : 'warden',
+                until: endsAt,
+                visitStart: v.window_start,
+                inside: v.status === 'inside',
+              }),
+              dedupeKey: `guest-banned:${row.id}:${v.id}`,
+            });
+          }
           await audit(trx, request, 'admin.bans.create', 'bans', row.id, {
             reason: body.reason,
             allHostels: body.allHostels,

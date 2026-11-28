@@ -43,7 +43,7 @@ export const PRIMARY: NavItem[] = [
 
 export const MORE: NavItem[] = [
   { path: '/warden/visits', label: 'Search visits', roles: ['warden', 'super_admin'] },
-  { path: '/warden/emergency', label: 'Emergency roll call', roles: ['warden'] },
+  { path: '/warden/emergency', label: 'Live hostel status', roles: ['warden'] },
   { path: '/warden/bans', label: 'Bans', roles: ['warden', 'super_admin'] },
   { path: '/warden/rules', label: 'Rules', roles: ['warden', 'super_admin'] },
   { path: '/warden/gates', label: 'Gates', roles: ['warden', 'super_admin'] },

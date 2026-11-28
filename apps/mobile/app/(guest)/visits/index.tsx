@@ -10,6 +10,7 @@ import { DeleteAccount } from '../../../components/DeleteAccount.js';
 import { Button } from '../../../components/Button.js';
 import { GateScanButton } from '../../../components/GateScanButton.js';
 import { useAuth } from '../../../lib/auth-context.js';
+import { banLines } from '../../../lib/ban-notice.js';
 
 /**
  * G-17 "My visits": Today, upcoming, history cards with status chips (SDD §13.4). Its
@@ -79,7 +80,30 @@ export default function MyVisits() {
       style={styles.container}
       data={visits}
       keyExtractor={(v) => v.id}
-      ListHeaderComponent={<GateScanButton />}
+      ListHeaderComponent={
+        <>
+          {[
+            ...new Map(
+              visits.flatMap((v) =>
+                v.banNotice ? [[v.banNotice.hostelName, v.banNotice] as const] : [],
+              ),
+            ).values(),
+          ].map((ban) => (
+            <View key={ban.hostelName} style={styles.ban} accessibilityRole="alert">
+              <Text style={styles.banTitle}>You can't visit {ban.hostelName} right now</Text>
+              {banLines(ban).map((line) => (
+                <Text key={line} style={styles.banBody}>
+                  {line}
+                </Text>
+              ))}
+              <Text style={styles.banBody}>
+                If you think this is a mistake, contact the warden's office.
+              </Text>
+            </View>
+          ))}
+          <GateScanButton />
+        </>
+      }
       ListFooterComponent={menu}
       renderItem={({ item }) => (
         <Pressable
@@ -122,4 +146,19 @@ const styles = StyleSheet.create({
   },
   cardSub: { fontSize: typeTokens.size.sm, color: color.textMuted },
   menu: { marginTop: space.lg, width: '100%' },
+  ban: {
+    backgroundColor: color.surface,
+    borderColor: color.danger,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: space.md,
+    gap: space.xxs,
+    marginBottom: space.md,
+  },
+  banTitle: {
+    fontSize: typeTokens.size.body,
+    fontWeight: typeTokens.weight.semibold,
+    color: color.danger,
+  },
+  banBody: { fontSize: typeTokens.size.sm, color: color.text },
 });

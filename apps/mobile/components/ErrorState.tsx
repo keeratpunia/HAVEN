@@ -15,8 +15,11 @@ export function ErrorState({
   actionLabel = 'Back to start',
   onAction,
   tone = 'error',
+  details,
 }: {
   code: string;
+  /** Lines between the title and the body, e.g. a ban's who / until / why (DEC-034). */
+  details?: string[];
   values?: Record<string, string>;
   actionLabel?: string;
   onAction: () => void;
@@ -36,6 +39,11 @@ export function ErrorState({
         </Text>
       )}
       <Text style={styles.title}>{entry.title}</Text>
+      {details?.map((line) => (
+        <Text key={line} style={styles.detail}>
+          {line}
+        </Text>
+      ))}
       <Text style={styles.body}>{entry.body}</Text>
       <View style={styles.action}>
         <Button label={actionLabel} onPress={onAction} variant="secondary" />
@@ -60,5 +68,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   body: { fontSize: typeTokens.size.body, color: color.textMuted, textAlign: 'center' },
+  detail: { fontSize: typeTokens.size.body, color: color.text, textAlign: 'center' },
   action: { marginTop: space.md, width: '100%' },
 });

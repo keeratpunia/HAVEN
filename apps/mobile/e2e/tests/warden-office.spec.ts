@@ -163,5 +163,13 @@ test('FR-53/FR-54, E-12: the warden force-checks-out and bans a guest, who is th
   await page.getByRole('button', { name: 'Continue' }).click();
   await takePhoto(page);
   await expect(page.getByText("You can't enter this hostel")).toBeVisible({ timeout: 30_000 });
+  // DEC-034: the guest is told who stopped their visits and why.
+  await expect(page.getByText(/^The warden has stopped your visits to .+\.$/)).toBeVisible();
+  await expect(page.getByText('Reason: Unknown to the host')).toBeVisible();
   await expect(page.getByText("Please contact the warden's office.")).toBeVisible();
+
+  // "My visits" says the same at the top.
+  await page.goto('/visits');
+  await expect(page.getByText(/^You can't visit .+ right now$/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Reason: Unknown to the host')).toBeVisible();
 });

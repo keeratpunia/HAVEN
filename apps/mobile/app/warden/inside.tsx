@@ -54,7 +54,7 @@ export default function Inside() {
       actions={
         can('warden') ? (
           <Button
-            label="Emergency roll call"
+            label="Live hostel status"
             variant="secondary"
             fullWidth={false}
             onPress={() => router.push('/warden/emergency')}

@@ -296,6 +296,10 @@ export default function WardenVisit() {
         <Card>
           <Strong>Ban {visit.guest.name}</Strong>
           <Field label="Reason" value={banReason} onChange={setBanReason} />
+          <Muted>
+            The guest sees this reason when they try to visit. Their host is told the visit is off,
+            without the reason.
+          </Muted>
           <Chips
             label="Where"
             value={banScope}

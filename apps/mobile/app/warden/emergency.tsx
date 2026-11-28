@@ -10,9 +10,16 @@ import { Button } from '../../components/Button.js';
 import { ErrorText, StaffScreen } from '../../components/staff/StaffUi.js';
 
 /**
- * W-03 Emergency roll call (FR-51): "Count + plain list sorted by room; large text —
+ * W-03 "Live hostel status" (FR-51 emergency roll call, renamed by DEC-034): "Count + plain list sorted by room; large text —
  * Export / Share". Every load and export is an audited read (SDD §16.4).
  */
+const ZONE: Record<string, string> = {
+  gate: 'Gate',
+  visitors_room: "Visitors' Room",
+  room: 'Room',
+  guest_room: 'Guest room',
+};
+
 export default function Emergency() {
   const { hostel } = useStaff();
   const [items, setItems] = useState<EmergencyRowDTO[] | null>(null);
@@ -25,7 +32,7 @@ export default function Emergency() {
       setItems((await staffApi.emergency(hostelId)).items);
       setError(null);
     } catch {
-      setError("Couldn't load the roll call. Retrying.");
+      setError("Couldn't load the live status. Retrying.");
     }
   }, [hostelId]);
   useEffect(() => {
@@ -35,7 +42,7 @@ export default function Emergency() {
 
   const asText = () =>
     [
-      `${hostel?.code ?? ''} roll call — ${items?.length ?? 0} inside`,
+      `${hostel?.code ?? ''} live status — ${items?.length ?? 0} guests inside`,
       ...(items ?? []).map(
         (i) =>
           `Room ${i.room}: ${i.guestName} (host ${i.hostName}, ${i.zone}, since ${formatTime12h(i.since)})`,
@@ -44,7 +51,7 @@ export default function Emergency() {
 
   return (
     <StaffScreen
-      title="Emergency roll call"
+      title="Live hostel status"
       live={live}
       actions={
         <>
@@ -53,14 +60,14 @@ export default function Emergency() {
             fullWidth={false}
             onPress={async () =>
               hostelId &&
-              saveCsv('roll-call.csv', await adminCsv(hostelId, '/emergency?format=csv'))
+              saveCsv('live-hostel-status.csv', await adminCsv(hostelId, '/emergency?format=csv'))
             }
           />
           <Button
             label="Share"
             variant="secondary"
             fullWidth={false}
-            onPress={() => void shareText('Roll call', asText())}
+            onPress={() => void shareText('Live hostel status', asText())}
           />
           <Button label="Print" variant="secondary" fullWidth={false} onPress={printPage} />
         </>
@@ -74,6 +81,10 @@ export default function Emergency() {
           <Text style={styles.count} accessibilityRole="header">
             {items.length} {items.length === 1 ? 'guest' : 'guests'} inside
           </Text>
+          <Text style={styles.sub}>
+            Every guest in the hostel right now, by room. It updates by itself; print or share it if
+            you need to account for everyone.
+          </Text>
           {items.map((i) => (
             <View
               key={i.visitId}
@@ -84,8 +95,7 @@ export default function Emergency() {
               <View style={styles.text}>
                 <Text style={styles.name}>{i.guestName}</Text>
                 <Text style={styles.sub}>
-                  Host {i.hostName} · {i.zone === 'visitors_room' ? "Visitors' Room" : i.zone} ·
-                  since {formatTime12h(i.since)}
+                  Host {i.hostName} · {ZONE[i.zone] ?? i.zone} · since {formatTime12h(i.since)}
                 </Text>
               </View>
             </View>

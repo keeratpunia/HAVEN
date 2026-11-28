@@ -112,6 +112,18 @@ export type VisitAction =
   | 'resolve_dispute'
   | 'ban';
 
+/**
+ * DEC-034: what a banned guest is told, at the gate and on "My visits" — who stopped
+ * their visits, until when, and the warden's reason. Only ever sent to that guest.
+ */
+export interface BanNoticeDTO {
+  hostelName: string;
+  by: 'warden' | 'admin';
+  /** ISO time the ban ends; null = until it is lifted. */
+  until: string | null;
+  reason: string;
+}
+
 /** SDD §12.3 `VisitDTO`. */
 export interface VisitDTO {
   id: string;

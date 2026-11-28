@@ -131,6 +131,27 @@ export function hostSuspendedText(p: { until: Date | null }): PushText {
   };
 }
 
+/**
+ * N-GUEST-BANNED (DEC-034) — the host's guest can no longer visit. The warden's reason
+ * is the guest's to see, not the host's.
+ */
+export function guestBannedText(p: {
+  guestName: string;
+  hostelCode: string;
+  by: 'warden' | 'admin';
+  until: Date | null;
+  visitStart: Date;
+  inside: boolean;
+}): PushText {
+  const who = p.by === 'admin' ? 'The hostel admin' : 'The warden';
+  return {
+    title: `${p.guestName} can't visit ${p.hostelCode}${p.until ? ` until ${formatDateShort(p.until)}` : ''}`,
+    body: p.inside
+      ? `${who} has stopped their visits. They're inside now; the warden decides when they leave.`
+      : `${who} has stopped their visits, so your visit on ${formatDateShort(p.visitStart)} was cancelled.`,
+  };
+}
+
 /** N-CHARGE (in-app) — "{amount} {description} -- {status}". */
 export function chargeText(p: {
   amountInr: number;

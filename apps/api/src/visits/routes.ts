@@ -8,6 +8,7 @@ import { AppError } from '../lib/errors.js';
 import { authorize } from '../auth/policy.js';
 import { sha256 } from '../lib/crypto.js';
 import { requireAuth } from '../auth/authenticate.js';
+import { findBanNotice } from './context.js';
 
 /**
  * HTTP routes for the guest-visible, non-gate parts of the visits surface: invite
@@ -66,7 +67,7 @@ export async function registerVisitRoutes(
   app: FastifyInstance,
   opts: VisitRoutesOptions,
 ): Promise<void> {
-  const { db } = opts;
+  const { db, clock } = opts;
   const api = app.withTypeProvider<ZodTypeProvider>();
 
   // GET /v1/invites/:token — public (SDD §12.7 / G-01 invite landing).
@@ -139,17 +140,30 @@ export async function registerVisitRoutes(
         'haven.visits.first_entry_at',
         'haven.visits.last_exit_at',
         'haven.visits.location_unverified',
+        'haven.visits.hostel_id',
         'haven.users.full_name as host_full_name',
         'haven.hostels.name as hostel_name',
       ])
       .where('haven.visits.visitor_id', '=', request.principal.visitorId)
       .orderBy('haven.visits.window_start', 'desc')
       .execute();
+    // DEC-034: an active ban at a hostel travels with each of its visits, so "My
+    // visits" can say who stopped them, until when and why.
+    const visitorId = request.principal.visitorId;
+    const now = clock.now();
+    const bans = new Map(
+      await Promise.all(
+        [...new Set(rows.map((r) => r.hostel_id))].map(
+          async (h) => [h, await findBanNotice(db, visitorId, h, now)] as const,
+        ),
+      ),
+    );
     reply.send(
       rows.map((row) => ({
         ...visitDto(row),
         hostFirstName: row.host_full_name.split(' ')[0],
         hostelName: row.hostel_name,
+        banNotice: bans.get(row.hostel_id) ?? null,
       })),
     );
   });

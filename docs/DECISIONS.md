@@ -2159,6 +2159,67 @@ Source for all of Part 1: SDD §2.7.
   - FR-60's digest drops the dispute count, and §3's "Disputes per 100 check-ins" KPI
     goes.
 
+### DEC-034 — A ban tells the people it affects; "Emergency roll call" is "Live hostel status"
+
+- **Date:** 2026-11-29
+- **Decided by:** the team (Keerat): "notify people and let them know", and "not
+  evacuation … like, live status of hostel".
+- **Context:**
+  - FR-54 / BR-09 / §7.1. A ban cancelled the guest's booked visits but told nobody.
+    The host only saw "Cancelled" in their list.
+  - The guest saw "You can't enter this hostel" with no reason, and the SDD's guest
+    copy has no ban details.
+  - BR-09 says banned guests "cannot be invited", and §4.4 checks the ban "if known".
+    The invite step passed `visitorBanned: false` even when the invited phone already
+    belonged to a banned guest.
+- **Decision.**
+  - **Host:** every host the ban touches gets a push (`N-GUEST-BANNED`, a new kind like
+    DEC-016's N-DIGEST).
+    - A booked visit that was cancelled: "{guest} can't visit {hostel} until {date} /
+      The warden has stopped their visits, so your visit on {date} was cancelled."
+    - Their guest inside right now: "… They're inside now; the warden decides when
+      they leave."
+    - **The warden's reason is not sent to the host.** It is about the guest, so only
+      the guest sees it.
+  - **Guest:** they are told who stopped their visits, until when, and why.
+    - At the gate (check-in or walk-in): "You can't enter this hostel / The warden has
+      stopped your visits to {hostel} until {date}. / Reason: {reason} / Please
+      contact the warden's office." "The hostel admin" when a super admin placed the
+      ban.
+    - On **My visits**: a red banner per hostel ("You can't visit {hostel} right now")
+      with the same lines, until the ban ends or is lifted.
+    - The API sends these details (`error.details.ban`, `banNotice` on `/me/visits`)
+      only to the guest. A host acting on the same visit gets the plain
+      `VISITOR_BANNED`.
+  - **Warden:** the ban form says "The guest sees this reason when they try to visit.
+    Their host is told the visit is off, without the reason."
+  - **No SMS to the guest.** Phase 1 sends no SMS (DEC-026 D-01), and §15.3 allows
+    only DLT-registered texts; a `HAVEN_BANNED` template would have to be registered
+    first (Phase 2).
+  - **BR-09 at invite time:** an invite or overnight request for a phone that belongs
+    to a banned guest is refused with `VISITOR_BANNED` (`isPhoneBanned`).
+  - **W-03 is "Live hostel status".** The name "Emergency roll call" read like an
+    attendance check. The page and its behaviour are unchanged (FR-51: every guest
+    inside, by room, printable/exportable, an audited read).
+    - The menu, the Inside button and the title use the new name, with a line saying
+      what it is for.
+    - The share text and CSV file name use it too.
+    - The zone reads "Room" / "Gate" instead of a raw code.
+    - The route stays `/warden/emergency`, and the audit action stays `read.emergency`.
+- **Tests:**
+  - `apps/api/test/ban-notices.integration.test.ts`: hosts told without the reason;
+    the guest's `banNotice` names who, until when and why; "the hostel admin"; cleared
+    once lifted; a banned phone can't be invited.
+  - `apps/api/test/staff-behaviour.integration.test.ts`: the gate refusal carries
+    `details.ban`.
+  - `apps/mobile/test/ban-notice.test.ts`.
+  - `apps/mobile/e2e/tests/warden-office.spec.ts`: the banned guest reads the reason
+    at the gate and on My visits.
+- **SDD updated?** Not yet. Phase 2 addendum, with DEC-026–033:
+  - N-GUEST-BANNED in §15.2;
+  - the VISITOR_BANNED copy's detail lines in §13.6;
+  - W-03's name in §13.4.
+
 Template for a new entry:
 
 ```markdown

@@ -31,7 +31,14 @@ import {
   updateVisitStatus,
   type VisitRow,
 } from './repository.js';
-import { loadGuestName, loadHostIdentity, loadHostState, isVisitorBanned } from './context.js';
+import {
+  findBanNotice,
+  isPhoneBanned,
+  loadGuestName,
+  loadHostIdentity,
+  loadHostState,
+  isVisitorBanned,
+} from './context.js';
 import {
   confirmChargeForVisit,
   createPendingCharge,
@@ -149,6 +156,26 @@ export function bookingDates(
 }
 
 /** SDD §12.2: `ALREADY_INSIDE` is its own 409 line; every other rules-engine deny is 422. */
+/**
+ * DEC-034: a banned guest refused at the gate is told who stopped their visits, until
+ * when and why (`details.ban`). Anyone else acting on the visit gets the plain code.
+ */
+async function throwIfBannedGuest(
+  trx: Transaction<Database>,
+  result: RuleResult,
+  principal: Principal | null,
+  hostelId: string,
+  now: Date,
+): Promise<void> {
+  if (result.decision !== 'deny' || result.codes[0] !== 'VISITOR_BANNED') return;
+  if (principal?.type !== 'visitor') return;
+  const ban = await findBanNotice(trx, principal.visitorId, hostelId, now);
+  throw new AppError('VISITOR_BANNED', 422, 'Not allowed: VISITOR_BANNED.', {
+    codes: result.codes,
+    ...(ban ? { ban } : {}),
+  });
+}
+
 function throwIfDenied(result: RuleResult): void {
   if (result.decision !== 'deny') return;
   const code = result.codes[0];
@@ -206,13 +233,17 @@ export async function createPreInvite(
     { principal: params.principal, requestId: params.requestId },
     async (trx) => {
       const host = await loadHostState(trx, params.hostUserId);
+      // BR-09: a phone that already belongs to a banned guest can't be invited.
+      const visitorBanned = params.invitedPhone
+        ? await isPhoneBanned(trx, params.invitedPhone, params.hostelId, deps.clock.now())
+        : false;
       const hostActiveDayGuestCount = await countHostActiveDayGuests(trx, params.hostUserId);
       const result = evaluateCreate(
         toCreateContext(deps, {
           type: params.type,
           hostelGender: params.hostelGender,
           host,
-          visitorBanned: false,
+          visitorBanned,
           guestGender: params.invitedGender,
           windowStart: params.windowStart,
           windowEnd: params.windowEnd,
@@ -296,23 +327,23 @@ export async function createWalkIn(
       // it is requested — judged now, the moment of the scan (SDD F2, E-05). Checked
       // before the window rules so a late guest hears "the hostel is closed" (§13.6)
       // rather than a window error (FINAL-QA-REPORT D-01).
-      throwIfDenied(
-        evaluateEntry(
-          {
-            now: deps.clock.now(),
-            type: params.type as RuleVisitType,
-            host,
-            visitorBanned,
-            visitStatus: 'approved',
-            windowStart: params.windowStart,
-            windowEnd: params.windowEnd,
-            visitorAlreadyInsideElsewhere: false,
-            gpsOk: params.locationVerified ?? true,
-            hostActiveDayGuestCount,
-          },
-          deps.rulesConfig,
-        ),
+      const entry = evaluateEntry(
+        {
+          now: deps.clock.now(),
+          type: params.type as RuleVisitType,
+          host,
+          visitorBanned,
+          visitStatus: 'approved',
+          windowStart: params.windowStart,
+          windowEnd: params.windowEnd,
+          visitorAlreadyInsideElsewhere: false,
+          gpsOk: params.locationVerified ?? true,
+          hostActiveDayGuestCount,
+        },
+        deps.rulesConfig,
       );
+      await throwIfBannedGuest(trx, entry, params.principal, params.hostelId, deps.clock.now());
+      throwIfDenied(entry);
       const result = evaluateCreate(
         toCreateContext(deps, {
           type: params.type,
@@ -417,13 +448,20 @@ export async function createOvernightRequest(
     { principal: params.principal, requestId: params.requestId },
     async (trx) => {
       const host = await loadHostState(trx, params.hostUserId);
+      // BR-09: a phone that already belongs to a banned guest can't be invited.
+      const visitorBanned = await isPhoneBanned(
+        trx,
+        params.invitedPhone,
+        params.hostelId,
+        deps.clock.now(),
+      );
       const existingOvernightBookings = await findActiveOvernightBookings(trx, params.hostUserId);
       const result = evaluateCreate(
         toCreateContext(deps, {
           type: params.type,
           hostelGender: params.hostelGender,
           host,
-          visitorBanned: false,
+          visitorBanned,
           guestGender: params.invitedGender,
           windowStart: params.windowStart,
           windowEnd: params.windowEnd,
@@ -1074,6 +1112,7 @@ export async function checkIn(
         hostActiveDayGuestCount,
       };
       const result = evaluateEntry(entryCtx, deps.rulesConfig);
+      await throwIfBannedGuest(trx, result, params.principal, current.hostel_id, now);
       throwIfDenied(result);
 
       const updated = await updateVisitStatus(trx, {
