@@ -1,0 +1,32 @@
+%% Invite to gate check-in: visits/service.ts createPreInvite, auth/otp-service.ts,
+%% gate/token.ts, gate/geofence.ts, gate/scanSessions.ts, gate/routes.ts (check-in), DEC-033.
+sequenceDiagram
+  box rgb(204,251,241) Resident
+    participant R as Host
+  end
+  box rgb(254,243,199) Guest
+    participant G as Guest
+  end
+  box rgb(229,231,235) Gate
+    participant D as Gate display
+  end
+  box rgb(219,234,254) Server
+    participant A as API
+    participant DB as Database
+  end
+  R->>A: 1. Create invite
+  A->>A: 2. Rules check
+  A->>DB: 3. Visit "approved"
+  A-->>R: 4. Invite link
+  R-->>G: 5. Share link
+  G->>A: 6. Phone OTP sign-in
+  Note over G,A: First visit only: profile,<br/>consent, live profile photo
+  D->>D: 7. New QR<br/>every 10 s
+  G->>D: 8. Scan QR
+  G->>A: 9. Code + GPS
+  A->>A: 10. Age, signature,<br/>distance checks
+  A->>DB: 11. Scan session<br/>(10 min)
+  G->>A: 12. Check in<br/>+ live photo
+  A->>DB: 13. One transaction:<br/>visit inside, gate<br/>event, audit, notice
+  A-->>G: 14. "You're checked in"
+  A-->>R: 15. "{Guest} has arrived"<br/>with the live photo

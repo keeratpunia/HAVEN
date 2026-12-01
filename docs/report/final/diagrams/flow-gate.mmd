@@ -1,0 +1,27 @@
+%% Gate QR validation + GPS check: gate/token.ts verifyGateToken, gate/geofence.ts
+%% evaluateGeofence, gate/scanSessions.ts (3 attempts, then ask the host).
+flowchart TD
+  S(["Guest scans the gate QR"]) --> P{"Readable?"}
+  P -- "no / unknown gate" --> R1["Refuse: 'We can't<br/>read this code'"]
+  P -- yes --> T{"Fresh?"}
+  T -- "older than 30 s" --> R2["Refuse: 'That code<br/>has changed'"]
+  T -- yes --> M{"Signed?"}
+  M -- "HMAC differs" --> R1
+  M -- yes --> L{"Location<br/>on?"}
+  L -- "denied" --> ASK["Ask the host<br/>to confirm"]
+  L -- yes --> F{"GPS<br/>good?"}
+  F -- yes --> OK(["Scan session (10 min):<br/>check in / out offered"])
+  F -- "stale, inaccurate<br/>or outside circle" --> N{"3rd<br/>try?"}
+  N -- "no: try again" --> F
+  N -- yes --> ASK
+  ASK --> OK2(["Entry marked 'location<br/>not verified'"])
+  classDef start fill:#FEF3C7,stroke:#B45309,stroke-width:2px,color:#111
+  classDef check fill:#DBEAFE,stroke:#1D4ED8,stroke-width:2px,color:#111
+  classDef bad fill:#FFE4E6,stroke:#BE123C,stroke-width:2px,color:#111
+  classDef good fill:#DCFCE7,stroke:#15803D,stroke-width:2px,color:#111
+  classDef host fill:#CCFBF1,stroke:#0F766E,stroke-width:2px,color:#111
+  class S start
+  class P,T,M,L,F,N check
+  class R1,R2 bad
+  class OK,OK2 good
+  class ASK host

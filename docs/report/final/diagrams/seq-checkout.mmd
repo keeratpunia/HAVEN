@@ -1,0 +1,27 @@
+%% Check-out: same gate QR; gate/routes.ts check-out; check-out is never refused by a rule,
+%% a failed GPS check on exit is allowed but flagged; overnight step-out keeps the visit open.
+sequenceDiagram
+  box rgb(254,243,199) Guest
+    participant G as Guest
+  end
+  box rgb(219,234,254) Server
+    participant A as API
+    participant DB as Database
+  end
+  box rgb(204,251,241) Resident
+    participant H as Host
+  end
+  G->>A: 1. Scan the same<br/>QR (code + GPS)
+  A->>DB: 2. Visit is<br/>"inside"
+  A-->>G: 3. Offer<br/>"Check out"
+  G->>A: 4. Check out<br/>+ live photo
+  opt GPS outside the circle
+    A->>A: 5. Allowed,<br/>but flagged
+  end
+  alt Overnight, time left
+    A->>DB: 6a. Stepped out<br/>(may return)
+  else Day visit or last exit
+    A->>DB: 6b. Completed,<br/>exit event, audit
+  end
+  A-->>G: 7. "You've<br/>checked out"
+  A-->>H: 8. "{Guest}<br/>has left"

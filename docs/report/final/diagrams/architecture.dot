@@ -1,0 +1,51 @@
+// HAVEN system architecture: apps/api/src/app.ts, server.ts, stream/hub.ts, jobs/runner.ts,
+// notify/worker.ts; supabase/migrations. Colours: one per role, shared by every figure.
+digraph haven {
+  graph [rankdir=TB, newrank=true, fontname="Times New Roman", fontsize=18, nodesep=0.2, ranksep=0.42, pad=0.12, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="Times New Roman", fontsize=19, margin="0.1,0.06", penwidth=1.4];
+  edge  [color="#334155", fontname="Times New Roman", fontsize=16, arrowsize=0.8, penwidth=1.2];
+
+  subgraph cluster_clients {
+    label=<<b>Clients: one Expo code base in the browser</b>>; style="rounded,filled"; fillcolor="#F8FAFC"; color="#94A3B8";
+    guest [label="Guest\npages", fillcolor="#FEF3C7", color="#B45309"];
+    res   [label="Resident\nscreens", fillcolor="#CCFBF1", color="#0F766E"];
+    staff [label="Warden, office,\nadmin screens", fillcolor="#E0E7FF", color="#4338CA"];
+    gated [label="Gate display\n(rotating QR)", fillcolor="#E5E7EB", color="#374151"];
+  }
+  subgraph cluster_api {
+    label=<<b>Server: one Fastify API (Node.js)</b>>; style="rounded,filled"; fillcolor="#EFF6FF"; color="#1D4ED8";
+    pipe   [label="Request checks: sign-in pass,\ninput, permission", fillcolor="#DBEAFE", color="#1D4ED8"];
+    sse    [label="Live-update\nhub", fillcolor="#DBEAFE", color="#1D4ED8"];
+    mods   [label="Modules: sign-in, gate,\nvisits, residents, admin,\nphotos, accounts", fillcolor="#DBEAFE", color="#1D4ED8"];
+    rules  [label="Rules engine\n(no clock, no I/O)", fillcolor="#DBEAFE", color="#1D4ED8"];
+    outbox [label="Notification\nsender (2 s)", fillcolor="#DBEAFE", color="#1D4ED8"];
+    jobs   [label="Job\nrunner", fillcolor="#DBEAFE", color="#1D4ED8"];
+  }
+  subgraph cluster_sb {
+    label=<<b>Supabase</b>>; style="rounded,filled"; fillcolor="#F0FDF4"; color="#15803D";
+    db [shape=cylinder, style=filled, label="PostgreSQL\n25 tables,\ntimed jobs", fillcolor="#DCFCE7", color="#15803D"];
+    st [shape=cylinder, style=filled, label="Private\nphoto\nstorage", fillcolor="#DCFCE7", color="#15803D"];
+  }
+  subgraph cluster_ext {
+    label=<<b>Delivery</b>>; style="rounded,filled"; fillcolor="#FFF1F2"; color="#BE123C";
+    inapp [label="In-app list,\nlive screens", fillcolor="#FFE4E6", color="#BE123C"];
+    push  [label="Push / SMS\n(pilot)", fillcolor="#FFE4E6", color="#BE123C"];
+  }
+
+  {guest res staff gated} -> pipe;
+  pipe -> mods;
+  mods -> rules [dir=both, arrowsize=0.6];
+  mods -> db [label=" change + audit\n + notice in one\n transaction"];
+  mods -> st [label=" photos"];
+  jobs -> db;
+  outbox -> db [dir=both, label=" claims\n rows"];
+  db -> sse [style=dashed, label=" change\n signal"];
+  sse -> staff [style=dashed, constraint=false, label=" live"];
+  outbox -> inapp;
+  outbox -> push;
+
+  {rank=same; pipe; sse}
+  {rank=same; mods; rules}
+  {rank=same; outbox; jobs}
+  {rank=same; db; st; inapp; push}
+}

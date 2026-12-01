@@ -1,0 +1,38 @@
+// Deployment of the demonstration version: apps/mobile/vercel.json (/v1 rewrite to Render),
+// DEC-028 (same origin, Supavisor pooler, pinned CA), DEC-030 (Singapore region).
+digraph deploy {
+  graph [rankdir=LR, fontname="Times New Roman", fontsize=18, nodesep=0.18, ranksep=0.42, pad=0.12, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="Times New Roman", fontsize=19, margin="0.1,0.06", penwidth=1.4];
+  edge  [color="#334155", fontname="Times New Roman", fontsize=16, arrowsize=0.8, penwidth=1.2];
+
+  subgraph cluster_dev {
+    label=<<b>Own devices</b>>; style="rounded,filled"; fillcolor="#F8FAFC"; color="#94A3B8";
+    phone [label="Phones\n(Chrome,\nSafari)", fillcolor="#FEF3C7", color="#B45309"];
+    gate  [label="Reception\nlaptop\n(gate display)", fillcolor="#E5E7EB", color="#374151"];
+  }
+  subgraph cluster_vercel {
+    label=<<b>Vercel</b>>; style="rounded,filled"; fillcolor="#F5F3FF"; color="#6D28D9";
+    web [label="App files +\nsecurity\nheaders", fillcolor="#EDE9FE", color="#6D28D9"];
+    rw  [label="/v1/* →\nAPI", fillcolor="#EDE9FE", color="#6D28D9"];
+  }
+  subgraph cluster_render {
+    label=<<b>Render</b>>; style="rounded,filled"; fillcolor="#EFF6FF"; color="#1D4ED8";
+    api [label="Fastify API\n+ sender\n+ jobs", fillcolor="#DBEAFE", color="#1D4ED8"];
+  }
+  subgraph cluster_sb {
+    label=<<b>Supabase</b>>; style="rounded,filled"; fillcolor="#F0FDF4"; color="#15803D";
+    pool [label="Pooler", fillcolor="#DCFCE7", color="#15803D"];
+    db   [shape=cylinder, style=filled, label="PostgreSQL\n+ pg_cron", fillcolor="#DCFCE7", color="#15803D"];
+    st   [shape=cylinder, style=filled, label="Private\nphotos", fillcolor="#DCFCE7", color="#15803D"];
+  }
+  phone -> web [label="HTTPS"];
+  gate -> web;
+  phone -> rw [style=invis];
+  web -> rw [style=invis];
+  rw -> api [label="HTTPS"];
+  api -> pool [label="TLS"];
+  pool -> db;
+  api -> st [label="sign\n120 s"];
+  {rank=same; web; rw}
+  {rank=same; pool; st}
+}

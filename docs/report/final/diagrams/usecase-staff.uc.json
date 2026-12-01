@@ -1,0 +1,63 @@
+{
+  "comment": "Use cases of the staff roles and the gate display. Permissions: apps/api/src/admin/policy.ts.",
+  "system": "HAVEN",
+  "left": [
+    {
+      "name": "Warden",
+      "fill": "#E0E7FF",
+      "stroke": "#4338CA",
+      "uses": [
+        "verify",
+        "approve",
+        "inside",
+        "status",
+        "force",
+        "ban",
+        "rules",
+        "gates",
+        "staff",
+        "reports",
+        "audit",
+        "charges",
+        "waive"
+      ]
+    }
+  ],
+  "right": [
+    {
+      "name": "Office staff",
+      "fill": "#F1F5F9",
+      "stroke": "#475569",
+      "uses": ["charges"]
+    },
+    {
+      "name": "Super admin",
+      "fill": "#F3E8FF",
+      "stroke": "#7E22CE",
+      "uses": ["verify", "ban", "rules", "gates", "audit", "hostels"]
+    },
+    {
+      "name": "Gate display",
+      "fill": "#E5E7EB",
+      "stroke": "#374151",
+      "uses": ["qr"]
+    }
+  ],
+  "cases": [
+    { "id": "verify", "label": "Verify residents" },
+    { "id": "approve", "label": "Approve overnight stays" },
+    { "id": "inside", "label": "See who is inside (live)" },
+    { "id": "status", "label": "Live hostel status (print, export)" },
+    { "id": "force", "label": "Check a guest out" },
+    { "id": "ban", "label": "Ban a guest / suspend a host" },
+    { "id": "rules", "label": "Edit hostel rules" },
+    { "id": "gates", "label": "Pair gate display, set location" },
+    { "id": "staff", "label": "Invite office staff" },
+    { "id": "reports", "label": "Reports and CSV export" },
+    { "id": "audit", "label": "Read the audit log" },
+    { "id": "charges", "label": "Confirm charge, mark paid" },
+    { "id": "waive", "label": "Waive a charge or fine a host" },
+    { "id": "hostels", "label": "Create hostels, invite wardens" },
+    { "id": "qr", "label": "Show rotating QR code" }
+  ]
+}

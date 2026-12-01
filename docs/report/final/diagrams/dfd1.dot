@@ -1,0 +1,53 @@
+// Data-flow diagram, level 1: the main processes inside HAVEN and the data stores
+// (database tables and the photo storage) they read and write. Positions are pinned (neato).
+digraph dfd1 {
+  graph [layout=nop, splines=true, fontname="Times New Roman", pad=0.2, bgcolor="white"];
+  node  [fontname="Times New Roman", fontsize=19, penwidth=1.6];
+  edge  [color="#334155", fontname="Times New Roman", fontsize=17, arrowsize=0.9, penwidth=1.2];
+
+  guest  [pos="83,763!", shape=box, style=filled, fillcolor="#FEF3C7", color="#B45309", label="Guest"];
+  gate   [pos="248,763!", shape=box, style=filled, fillcolor="#E5E7EB", color="#374151", label="Gate display"];
+  res    [pos="414,763!", shape=box, style=filled, fillcolor="#CCFBF1", color="#0F766E", label="Resident"];
+  res2   [pos="0,180!", shape=box, style=filled, fillcolor="#CCFBF1", color="#0F766E", label="Resident"];
+  warden [pos="497,180!", shape=box, style=filled, fillcolor="#E0E7FF", color="#4338CA", label="Warden / office"];
+
+  node [shape=circle, style=filled, fillcolor="#DBEAFE", color="#1D4ED8", width=1.5, fixedsize=true];
+  p1 [pos="0,641!", label="1.0\nSign in"];
+  p2 [pos="331,641!", label="2.0\nManage\nvisits"];
+  p3 [pos="166,641!", label="3.0\nGate check\n(QR + GPS)"];
+  p4 [pos="166,403!", label="4.0\nCheck in /\ncheck out"];
+  p5 [pos="166,180!", label="5.0\nNotify"];
+  p6 [pos="331,288!", label="6.0\nScheduled\njobs"];
+  p7 [pos="497,403!", label="7.0\nAdminister,\nreport"];
+
+  node [shape=plain, style="", fixedsize=false, width=0];
+  d1 [pos="0,518!", label=<<table border="1" sides="TB" cellborder="0" cellpadding="6" color="#15803D" bgcolor="#DCFCE7"><tr><td><b>D1</b> People</td></tr></table>>];
+  d2 [pos="331,403!", label=<<table border="1" sides="TB" cellborder="0" cellpadding="6" color="#15803D" bgcolor="#DCFCE7"><tr><td><b>D2</b> Visits, events</td></tr></table>>];
+  d3 [pos="166,518!", label=<<table border="1" sides="TB" cellborder="0" cellpadding="6" color="#15803D" bgcolor="#DCFCE7"><tr><td><b>D3</b> Gates, scans</td></tr></table>>];
+  d4 [pos="166,288!", label=<<table border="1" sides="TB" cellborder="0" cellpadding="6" color="#15803D" bgcolor="#DCFCE7"><tr><td><b>D4</b> Notifications</td></tr></table>>];
+  d5 [pos="0,403!", label=<<table border="1" sides="TB" cellborder="0" cellpadding="6" color="#15803D" bgcolor="#DCFCE7"><tr><td><b>D5</b> Photos</td></tr></table>>];
+  d6 [pos="497,641!", label=<<table border="1" sides="TB" cellborder="0" cellpadding="6" color="#15803D" bgcolor="#DCFCE7"><tr><td><b>D6</b> Rules, audit</td></tr></table>>];
+
+  guest -> p1 [label="phone, OTP"];
+  res -> p1;
+  p1 -> d1;
+  gate -> p3 [label="QR code"];
+  guest -> p3 [label="code, GPS"];
+  p3 -> d3;
+  res -> p2 [label="invite,\ndecision"];
+  d6 -> p2 [label="rules"];
+  p2 -> d2;
+  p2 -> d4 [label="notice"];
+  d3 -> p4 [label="session ok"];
+  p4 -> d5 [label="live photo"];
+  p4 -> d2;
+  p4 -> d4 [label="notice"];
+  d2 -> p6;
+  p6 -> d4 [label="overstay"];
+  d4 -> p5;
+  p5 -> warden [label="alerts"];
+  p5 -> res2 [label="arrivals,\nrequests"];
+  d2 -> p7 [label="who is\ninside"];
+  warden -> p7 [label="rules, bans, charges"];
+  p7 -> d6;
+}

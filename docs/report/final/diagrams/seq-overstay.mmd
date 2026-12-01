@@ -1,0 +1,26 @@
+%% Overstay: haven.job_flag_overstays (every 5 min; 15-minute grace; warden after 30 more
+%% minutes), haven.job_night_sweep (22:00 IST), warden force check-out (admin routes).
+sequenceDiagram
+  box rgb(220,252,231) Database
+    participant J as Job
+    participant DB as Visits
+  end
+  box rgb(219,234,254) Server
+    participant W as Sender
+  end
+  box rgb(204,251,241) Resident
+    participant H as Host
+  end
+  box rgb(224,231,255) Warden
+    participant WD as Warden
+  end
+  loop Every 5 minutes
+    J->>DB: 1. Inside, 15 min<br/>past end time?
+  end
+  J->>DB: 2. Flag overstay,<br/>queue notices
+  W-->>H: 3. "Your guest is<br/>still inside"
+  Note over W,H: Guest also asked to<br/>check out (SMS, pilot)
+  J->>DB: 4. 30 min later,<br/>escalate
+  W-->>WD: 5. "Guest overstaying"<br/>(name, host, room)
+  Note over J,WD: 22:00 night check: every day guest still inside is listed
+  WD->>DB: 6. Warden checks the<br/>guest out (reason kept)

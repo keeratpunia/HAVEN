@@ -12,3 +12,4 @@ supabase/.temp
 apps/mobile/tsconfig.json
 # Report build output (docs/report/build.mjs)
 docs/report/.build
+docs/report/final/.build

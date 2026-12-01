@@ -1,0 +1,45 @@
+// Main tables of schema haven (supabase/migrations): key columns and links only.
+// 17 of the 25 tables; omitted: audit_log, sessions, otp_challenges, push_tokens,
+// idempotency_keys, gate_pairing_codes, staff_invites, deletion_requests.
+// Positions are fixed (Graphviz "nop" layout, points).
+// Crow's foot at the "many" end; bar at the "one" end.
+digraph er {
+  graph [layout=nop, splines=true, pad=0.15, bgcolor="white"];
+  node [shape=plain, fontname="Times New Roman", fontsize=19];
+  edge [color="#334155", arrowhead=crow, arrowtail=tee, dir=both, arrowsize=1.0, penwidth=1.3];
+  users [pos="0,1071!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E0E7FF"><b>users</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">full_name</td></tr><tr><td align="left">phone</td></tr></table>>];
+  hostels [pos="180,1071!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E5E7EB"><b>hostels</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">code, name</td></tr></table>>];
+  gates [pos="377,1071!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E5E7EB"><b>gates</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">hostel_id FK</td></tr><tr><td align="left">lat, lng, radius</td></tr><tr><td align="left">secret (encrypted)</td></tr></table>>];
+  media [pos="492,500!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#DCFCE7"><b>media</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">kind, path</td></tr><tr><td align="left">delete_after</td></tr></table>>];
+  role_assignments [pos="90,884!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E0E7FF"><b>role_assignments</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">user_id FK</td></tr><tr><td align="left">hostel_id FK</td></tr><tr><td align="left">role</td></tr></table>>];
+  rooms [pos="262,884!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E5E7EB"><b>rooms</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">hostel_id FK</td></tr><tr><td align="left">number</td></tr></table>>];
+  hostel_rules [pos="410,884!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E5E7EB"><b>hostel_rules</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">hostel_id FK</td></tr><tr><td align="left">version</td></tr><tr><td align="left">config</td></tr></table>>];
+  gate_devices [pos="549,1071!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#E5E7EB"><b>gate_devices</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">gate_id FK</td></tr><tr><td align="left">token_hash</td></tr></table>>];
+  scan_sessions [pos="567,884!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#DBEAFE"><b>scan_sessions</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">gate_id FK</td></tr><tr><td align="left">token_step</td></tr><tr><td align="left">gps_ok</td></tr></table>>];
+  residents [pos="0,697!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#CCFBF1"><b>residents</b></td></tr><tr><td align="left">user_id PK, FK</td></tr><tr><td align="left">room_id FK</td></tr><tr><td align="left">status</td></tr></table>>];
+  visitors [pos="328,697!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#FEF3C7"><b>visitors</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">phone</td></tr><tr><td align="left">full_name</td></tr><tr><td align="left">profile_media_id FK</td></tr></table>>];
+  bans [pos="526,697!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#FFE4E6"><b>bans</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">visitor_id FK</td></tr><tr><td align="left">ends_at</td></tr><tr><td align="left">reason</td></tr></table>>];
+  visits [pos="180,500!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#DBEAFE"><b>visits</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">host_id FK</td></tr><tr><td align="left">visitor_id FK</td></tr><tr><td align="left">type, status</td></tr><tr><td align="left">window_start</td></tr><tr><td align="left">window_end</td></tr></table>>];
+  gate_events [pos="508,265!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#DBEAFE"><b>gate_events</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">visit_id FK</td></tr><tr><td align="left">kind</td></tr><tr><td align="left">photo_media_id FK</td></tr></table>>];
+  approvals [pos="0,265!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#DBEAFE"><b>approvals</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">visit_id FK</td></tr><tr><td align="left">decision</td></tr></table>>];
+  charges [pos="164,265!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#F3E8FF"><b>charges</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">visit_id FK</td></tr><tr><td align="left">amount_inr</td></tr><tr><td align="left">status</td></tr></table>>];
+  notifications [pos="328,265!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569" bgcolor="#FFFFFF"><tr><td bgcolor="#FFE4E6"><b>notifications</b></td></tr><tr><td align="left">id PK</td></tr><tr><td align="left">visit_id FK</td></tr><tr><td align="left">kind</td></tr><tr><td align="left">status</td></tr></table>>];
+  hostels -> rooms;
+  hostels -> hostel_rules;
+  hostels -> gates;
+  gates -> gate_devices;
+  gates -> scan_sessions;
+  users -> role_assignments;
+  hostels -> role_assignments;
+  users -> residents;
+  rooms -> residents;
+  residents -> visits;
+  visitors -> visits;
+  visitors -> bans;
+  visits -> gate_events;
+  visits -> approvals;
+  visits -> charges;
+  visits -> notifications;
+  media -> gate_events;
+  media -> visitors;
+}

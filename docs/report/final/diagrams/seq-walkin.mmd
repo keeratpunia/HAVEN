@@ -1,0 +1,28 @@
+%% Walk-in: visits/service.ts createWalkIn (rules judged at scan time), host-actions.ts
+%% approve/reject, job_expire_walkins (every minute, 10-minute timeout).
+sequenceDiagram
+  box rgb(254,243,199) Guest
+    participant G as Guest
+  end
+  box rgb(219,234,254) Server
+    participant A as API
+    participant DB as Database
+  end
+  box rgb(204,251,241) Resident
+    participant H as Host
+  end
+  G->>A: 1. Scan QR, GPS,<br/>OTP sign-in
+  G->>A: 2. Host's room,<br/>visit type
+  G->>A: 3. Live photo,<br/>request entry
+  A->>A: 4. Rules at<br/>scan time
+  A->>DB: 5. "Waiting<br/>for host"
+  A-->>G: 6. "Waiting<br/>for host"
+  A-->>H: 7. Request: live photo<br/>beside profile photo
+  alt Approved within 10 minutes
+    H->>A: 8a. Approve
+    A->>DB: 9a. Inside, gate<br/>event, audit
+    A-->>G: 10a. "You're<br/>checked in"
+  else Rejected, or no answer
+    H->>A: 8b. Reject (or the<br/>1-minute job expires it)
+    A-->>G: 9b. "Couldn't approve"<br/>or "No answer"
+  end

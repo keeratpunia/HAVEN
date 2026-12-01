@@ -1,0 +1,47 @@
+{
+  "comment": "Use cases of the guest and the resident. Permissions: apps/api/src/visits/policy.ts, auth/policy.ts; host actions after DEC-033.",
+  "system": "HAVEN",
+  "left": [
+    {
+      "name": "Guest",
+      "fill": "#FEF3C7",
+      "stroke": "#B45309",
+      "uses": ["otp", "profile", "scan", "walkin", "checkout", "myvisits", "askhost", "delete"]
+    }
+  ],
+  "right": [
+    {
+      "name": "Resident (host)",
+      "fill": "#CCFBF1",
+      "stroke": "#0F766E",
+      "uses": [
+        "onboard",
+        "invite",
+        "decide",
+        "arrival",
+        "askhost",
+        "assist",
+        "overnight",
+        "left",
+        "delete"
+      ]
+    }
+  ],
+  "cases": [
+    { "id": "otp", "label": "Sign in with phone OTP" },
+    { "id": "profile", "label": "Give profile, consent and live photo" },
+    { "id": "scan", "label": "Scan gate QR and check in" },
+    { "id": "walkin", "label": "Ask for walk-in entry" },
+    { "id": "checkout", "label": "Check out at the gate" },
+    { "id": "myvisits", "label": "See my visits (and any ban notice)" },
+    { "id": "askhost", "label": "Host confirms guest when GPS fails" },
+    { "id": "delete", "label": "Delete my account" },
+    { "id": "onboard", "label": "Sign up: room, ID card, selfie" },
+    { "id": "invite", "label": "Invite a guest (share link)" },
+    { "id": "decide", "label": "Approve / reject a walk-in" },
+    { "id": "arrival", "label": "See arrival with live photo" },
+    { "id": "assist", "label": "Register a guest without a smartphone" },
+    { "id": "overnight", "label": "Request an overnight stay" },
+    { "id": "left", "label": "Mark my guest as left" }
+  ]
+}

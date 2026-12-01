@@ -2,12 +2,14 @@
   "name": "@haven/report",
   "version": "0.0.0",
   "private": true,
-  "description": "Builds the HAVEN progress report (docs/report/HAVEN-Progress-Report.docx/.pdf).",
+  "description": "Builds the HAVEN progress report (docs/report/HAVEN-Progress-Report.docx/.pdf) and the final Project-III report (docs/report/final/).",
   "type": "module",
   "scripts": {
     "report": "node build.mjs",
     "diagrams": "node scripts/render-diagrams.mjs",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "report:final": "node final/build.mjs",
+    "screenshots:final": "node final/scripts/capture.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

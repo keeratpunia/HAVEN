@@ -1,0 +1,31 @@
+// Data-flow diagram, level 0 (context): HAVEN as one process and the people and devices
+// that exchange data with it. Labels name the data, not the screens.
+digraph dfd0 {
+  graph [rankdir=LR, fontname="Times New Roman", nodesep=0.45, ranksep=0.9, pad=0.15, bgcolor="white"];
+  node  [fontname="Times New Roman", fontsize=19, penwidth=1.5];
+  edge  [color="#334155", fontname="Times New Roman", fontsize=16, arrowsize=0.8, penwidth=1.2];
+
+  haven [shape=circle, style=filled, fillcolor="#DBEAFE", color="#1D4ED8", label="0\nHAVEN\nvisitor\nsystem", fontsize=20, width=1.9, fixedsize=true];
+
+  guest  [shape=box, style=filled, fillcolor="#FEF3C7", color="#B45309", label="Guest"];
+  res    [shape=box, style=filled, fillcolor="#CCFBF1", color="#0F766E", label="Resident\n(host)"];
+  gate   [shape=box, style=filled, fillcolor="#E5E7EB", color="#374151", label="Gate display"];
+  warden [shape=box, style=filled, fillcolor="#E0E7FF", color="#4338CA", label="Warden"];
+  office [shape=box, style=filled, fillcolor="#F1F5F9", color="#475569", label="Office staff"];
+  admin  [shape=box, style=filled, fillcolor="#F3E8FF", color="#7E22CE", label="Super admin"];
+
+  guest -> haven [label="phone, OTP, profile,\nlive photos, scanned code, GPS"];
+  haven -> guest [label="visit status,\nrefusal reasons"];
+  res -> haven [label="invites, decisions,\novernight requests"];
+  haven -> res [label="arrivals with photo,\nrequests, alerts"];
+  haven -> gate [label="pairing, gate\nsecret (once)"];
+  gate -> haven [label="heartbeat"];
+  warden -> haven [label="approvals, rules,\nbans, check-outs"];
+  haven -> warden [label="who is inside, alerts,\nreports, audit log"];
+  office -> haven [label="charge confirmed / paid"];
+  haven -> office [label="charges (no phones\nor photos)"];
+  admin -> haven [label="hostels, wardens"];
+
+  {rank=same; guest; res; gate}
+  {rank=same; warden; office; admin}
+}

@@ -261,7 +261,10 @@ class Report:
         set_font(p.add_run(f"Progress Report — {MONTH}"), 16, italic=True)
         fmt(p, WD_ALIGN_PARAGRAPH.CENTER, 0, 18)
         p = d.add_paragraph()
-        p.add_run().add_picture(str(ASSETS / "uiet-logo.png"), width=Pt(190))
+        logo = ASSETS / "uiet-logo.png"
+        if not logo.exists():  # the logo now lives with the final report
+            logo = REPORT / "final" / "assets" / "uiet_logo.png"
+        p.add_run().add_picture(str(logo), width=Pt(190))
         fmt(p, WD_ALIGN_PARAGRAPH.CENTER, 0, 30)
         t = d.add_table(rows=1, cols=2)
         t.autofit = False
