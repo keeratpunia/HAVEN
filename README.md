@@ -4,6 +4,9 @@ Guest entry for a hostel: a resident invites a guest, the guest signs in on thei
 scans a rotating QR code at the gate, and a live photo plus a GPS check let them in.
 Walk-ins are approved by the resident on the spot; the warden sees everything live.
 
+<img width="1999" height="2831" alt="image" src="https://github.com/user-attachments/assets/d530ae9f-8869-4877-b229-03430d90bd88" />
+
+
 ## Quick start (Windows 11)
 
 New to the project? Do these in order:
